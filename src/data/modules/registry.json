@@ -1,0 +1,21 @@
+[
+  {
+    "id": "module-02",
+    "number": 2,
+    "title": "Модуль №2",
+    "description": "Повреждение клетки, воспаление, лихорадка и аллергия",
+    "expectedCounts": { "questions": 72, "topics": 4, "flashcards": 144, "single_choice": 27, "ordering": 30, "case": 12, "short_answer": 72, "tables": 14, "topic_maps": 4, "reference_sections": 59, "graphs": 72, "glossary": 95 },
+    "exam": { "minutes": 10, "pools": [
+      { "topic": "cell", "count": 1, "range": [1, 19] },
+      { "topic": "inflammation", "count": 1, "range": [20, 39] },
+      { "topic": "fever", "count": 1, "range": [40, 51] },
+      { "topic": "allergy", "count": 1, "range": [52, 72] }
+    ] },
+    "topics": {
+      "cell": { "title": "Патофизиология клетки", "accent": "indigo", "art": "cell", "description": "Повреждение, адаптация и гибель клетки" },
+      "inflammation": { "accent": "amber", "art": "inflammation", "description": "Альтерация, экссудация и пролиферация" },
+      "fever": { "accent": "rose", "art": "fever", "description": "Пирогены, терморегуляция и стадии лихорадки" },
+      "allergy": { "accent": "teal", "art": "allergy", "description": "Сенсибилизация и гиперчувствительность" }
+    }
+  }
+]

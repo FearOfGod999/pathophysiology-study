@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+artifacts/
+.impeccable/
+.env*
+*.pdf
+/supplementary/
+/all_answers.md
+/CODEX_PROMPT.md
+*progress*.json

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Патофизиология — учебная платформа",
+  "short_name": "Патофизиология",
+  "description": "Подготовка к устному зачёту по патофизиологии КГМУ",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#171731",
+  "background_color": "#f7f8fc",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
