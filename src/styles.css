@@ -293,16 +293,19 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .95 }
 .graph-title span { font-size: .78rem; color: var(--muted); white-space: nowrap }
 .graph-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 13px }
 .graph-toolbar > :last-child { margin-left: auto }
+.node-picker { width: min(270px, 100%); min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: .81rem; font-weight: 720; text-overflow: ellipsis }
 .graph-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(210px, 28%); border-block: 1px solid var(--border) }
 .graph-canvas { height: 475px; position: relative; min-width: 0; background: var(--canvas); --xy-controls-button-background-color-default: var(--surface); --xy-controls-button-background-color-hover-default: var(--subtle); --xy-controls-button-color-default: var(--text); --xy-controls-button-border-color-default: var(--border); --xy-edge-stroke-default: var(--graph-edge) }
 .graph-canvas .react-flow__edge-path { stroke: var(--graph-edge); stroke-width: 2 }
+.graph-canvas .map-crosslink .react-flow__edge-path { opacity: .43; stroke-dasharray: 4 4 }
+.graph-canvas .map-crosslink.flow-active .react-flow__edge-path, .graph-canvas .map-crosslink.selected .react-flow__edge-path { opacity: 1 }
 .graph-canvas .react-flow__edge.flow-active .react-flow__edge-path, .graph-canvas .react-flow__edge.selected .react-flow__edge-path { stroke: var(--primary); stroke-width: 3 }
 .graph-canvas .flow-dim { opacity: .23 }
 .graph-canvas .react-flow__handle { opacity: 0; pointer-events: none }
 .graph-canvas .react-flow__controls button { width: 34px; height: 34px }
 .graph-fit { position: absolute; z-index: 5; right: 12px; bottom: 12px }
 .graph-focus-anchor { display: none }
-.flow-node { height: 100%; width: 100%; display: grid; place-items: center; padding: 9px 12px; text-align: center; font-size: .84rem; font-weight: 800; border: 2px solid var(--graph-grid); border-radius: 10px; color: var(--text); background: var(--surface); overflow-wrap: anywhere; transition: border-color var(--ease), box-shadow var(--ease); cursor: pointer }
+.flow-node { height: 100%; width: 100%; display: grid; place-items: center; padding: 9px 12px; text-align: center; font-size: .84rem; line-height: 1.26; font-weight: 800; border: 2px solid var(--graph-grid); border-radius: 10px; color: var(--text); background: var(--surface); overflow-wrap: anywhere; transition: border-color var(--ease), box-shadow var(--ease); cursor: pointer }
 .flow-node[data-tone='cause'], .flow-node[data-tone='topic'], .flow-node[data-tone='mediator'] { color: var(--primary-ink); background: var(--primary-soft); border-color: var(--primary) }
 .flow-node[data-tone='outcome'] { color: var(--danger); background: var(--danger-soft); border-color: var(--danger) }
 .flow-node[data-tone='compensation'] { color: var(--success); background: var(--success-soft); border-color: var(--success) }
@@ -317,6 +320,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .95 }
 .connection-link small { display: block; color: var(--muted); font-size: .72rem }
 .graph-inspector .btn { margin-top: 8px }
 .graph-text { padding: 10px 16px 13px }
+.graph-origin { color: var(--muted); font-size: .79rem; padding: 8px 16px 0 }
 .graph-text summary { font-weight: 770 }
 .graph-text summary svg { margin-right: 5px }
 .graph-text :is(p, ul) { margin-top: 6px }
@@ -556,6 +560,8 @@ tbody tr:nth-child(even) { background: var(--canvas) }
   .question-list .status { grid-column: 2; font-size: .68rem }
   .question-list .icon-btn { min-width: 40px }
   .reader, .panel { padding: 12px }
+  .reader-heading .page-title { flex-direction: row; align-items: flex-start }
+  .reader-heading .page-title .icon-btn { min-width: 36px }
   .list-panel, .graph-panel, .resource-details, .resource-list { padding: 0 }
   .reader p { line-height: 1.65 }
   .resource-link { padding-inline: 8px; font-size: .82rem }

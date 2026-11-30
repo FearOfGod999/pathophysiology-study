@@ -84,6 +84,8 @@ function Reader({ data, question }: { data: StudyModule; question: Question }) {
   const requested = params.get('view') as View | null
   const views: View[] = ['full', ...(question.oral_outline?.length ? ['outline' as const] : []), ...(question.oral_answer ? ['oral' as const] : []), ...(question.graph ? ['graph' as const] : [])]
   const view = requested && views.includes(requested) ? requested : 'full'
+  const expanded = params.get('detail') === 'expanded' && question.expanded_graph
+  const graph = expanded || question.graph
   const index = data.questions.findIndex(q => q.id === question.id)
   const previous = data.questions[index - 1]
   const next = data.questions[index + 1]
@@ -108,12 +110,15 @@ function Reader({ data, question }: { data: StudyModule; question: Question }) {
   return <>
     <Link className="back-link" to={modulePath(moduleId, `theory?topic=${question.topic_id}`)}><ArrowLeft size={17}/> Все вопросы темы</Link>
     <div className="reader-meta"><span className="question-number">№{question.number}</span><TopicTag data={data} topic={topic}/></div>
-    <PageTitle title={question.title} actions={<Favorite value={Boolean(state?.favorite)} toggle={() => setQuestion(moduleId, question.id, { favorite: !state?.favorite })}/>}/>
+    <div className="reader-heading"><PageTitle title={question.title} actions={<Favorite value={Boolean(state?.favorite)} toggle={() => setQuestion(moduleId, question.id, { favorite: !state?.favorite })}/>}/></div>
     <div className="reader-controls">
       <div className="tabs" aria-label="Представление ответа">{views.map(item => <button key={item} aria-pressed={view === item} className={view === item ? 'active' : ''} onClick={() => setParams(item === 'full' ? {} : { view: item })}>{labels[item]}</button>)}</div>
       <label className="field status-field"><span>Статус изучения</span><select value={state?.status ?? 'unseen'} onChange={event => setQuestion(moduleId, question.id, { status: event.target.value as Status, assessedAt: Date.now() })}>{statuses.map(status => <option key={status} value={status}>{statusLabel[status]}</option>)}</select></label>
     </div>
-    {view === 'graph' && question.graph ? <Suspense fallback={<div className="panel" role="status">Загрузка схемы…</div>}><Graph data={data} graph={question.graph} question={question}/></Suspense>
+    {view === 'graph' && graph ? <>
+      {question.expanded_graph && <div className="tabs" aria-label="Вариант схемы"><button aria-pressed={!expanded} className={!expanded ? 'active' : ''} onClick={() => setParams({ view: 'graph' })}>Учебная цепочка</button><button aria-pressed={Boolean(expanded)} className={expanded ? 'active' : ''} onClick={() => setParams({ view: 'graph', detail: 'expanded' })}>Порочные круги</button></div>}
+      <Suspense fallback={<div className="panel" role="status">Загрузка схемы…</div>}><Graph key={expanded ? 'expanded' : 'primary'} data={data} graph={graph} question={question}/></Suspense>
+    </>
       : <div className={`reader-layout ${view !== 'full' ? 'reader-single' : ''}`}>
         <article className="panel reader">
           {view === 'outline' && <><h2>План устного ответа</h2><ol className="outline">{question.oral_outline?.map((text, i) => <li key={i}><Glossed text={text} glossary={data.glossary}/></li>)}</ol></>}

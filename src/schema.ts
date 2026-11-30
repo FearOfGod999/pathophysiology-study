@@ -5,6 +5,7 @@ const ids = z.array(id)
 const node = z.object({ id, label: id, kind: id.optional(), description: id.optional(), question_ids: ids.optional() })
 const edge = z.object({ source: id, target: id, label: id, explanation: id.optional(), kind: id.optional() })
 const graphShape = { nodes: z.array(node), edges: z.array(edge) }
+const mechanismGraph = z.object({ kind: id, ...graphShape })
 const prompt = z.object({ id, question_id: id, prompt: id })
 const answer = { model_answer: id, grading: z.literal('self_assessment'), explanation: id.optional(), scenario: id.optional(), related_question_ids: ids.optional() }
 const section = z.object({ heading: id, text: id })
@@ -15,7 +16,8 @@ export const moduleSchema = z.object({
     id, number: z.number().int().positive(), topic_id: id, title: id,
     definition_and_context: id.optional(), answer_sections: z.array(section).min(1),
     oral_answer: id.optional(), oral_outline: ids.optional(), pathogenesis_summary: id.optional(),
-    graph: z.object({ kind: id, ...graphShape }).optional(),
+    graph: mechanismGraph.optional(),
+    expanded_graph: mechanismGraph.extend({ title: id, origin: id }).optional(),
     related_question_ids: ids.default([]), table_ids: ids.default([]), source_note: id.optional(),
     source_ids: ids.default([]), key_recall: z.object({ prompt: id, answer: id }).optional(),
     follow_up_questions: ids.optional(), scientific_notes: z.array(section).optional(),

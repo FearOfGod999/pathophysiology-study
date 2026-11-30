@@ -65,10 +65,10 @@ for (const meta of registry) {
     links(q.table_ids, tableIds, name)
     links(q.source_ids, sourceIds, name)
     warn(Boolean(q.source_note || q.source_ids.length), `${name}: нет источников`)
-    if (q.graph) {
-      graph(q.graph, name)
-      warn(Boolean(q.pathogenesis_summary || q.graph.edges.length), `${name}: нет текстового представления схемы`)
-      for (const node of q.graph.nodes) links(node.question_ids ?? [], questionIds, `${name}: связанный вопрос узла ${node.id}`)
+    for (const mechanism of [q.graph, q.expanded_graph].filter(Boolean)) {
+      graph(mechanism, name)
+      warn(Boolean(q.pathogenesis_summary || mechanism.edges.length), `${name}: нет текстового представления схемы`)
+      for (const node of mechanism.nodes) links(node.question_ids ?? [], questionIds, `${name}: связанный вопрос узла ${node.id}`)
     }
   }
   for (const table of tables) {

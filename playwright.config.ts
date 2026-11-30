@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
   timeout: 45_000,
+  fullyParallel: true,
   workers: 3,
   use: {
     ...devices['Desktop Chrome'], baseURL: `http://127.0.0.1:${port}${prefix}`, colorScheme: 'light', reducedMotion: 'reduce',

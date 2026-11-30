@@ -11,7 +11,37 @@ import { Glossed } from './ui'
 type StudyNode = Node<{ label: string; tone: string }, 'study'>
 type StudyEdge = Edge<{ points: { x: number; y: number }[] }, 'routed'>
 const width = 216
-function measured(label: string) { return 34 + Math.max(2, Math.ceil(label.length / 23)) * 18 }
+function measured(label: string) { return 22 + Math.max(2, Math.ceil(label.length / 21) + 1) * 17 }
+type Box = { x: number; y: number; height: number }
+function mapBoxes(nodes: GraphData['nodes'], root: string | undefined) {
+  const boxes = new Map<string, Box>()
+  const leaves = nodes.filter(node => node.id !== root)
+  const columns = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(leaves.length * .8))))
+  const stride = width + 36
+  const top = nodes.find(node => node.id === root)
+  const rootHeight = top ? measured(top.label) : 0
+  if (top) boxes.set(top.id, { x: ((columns - 1) * stride + width) / 2, y: rootHeight / 2, height: rootHeight })
+  let y = top ? rootHeight + 44 : 0
+  for (let i = 0; i < leaves.length; i += columns) {
+    const row = leaves.slice(i, i + columns)
+    const height = Math.max(...row.map(node => measured(node.label)))
+    row.forEach((node, column) => boxes.set(node.id, { x: column * stride + width / 2, y: y + height / 2, height }))
+    y += height + 20
+  }
+  return boxes
+}
+function mapPoints(source: Box, target: Box, isRoot: boolean) {
+  if (isRoot) {
+    const y = source.y + source.height / 2
+    const lane = target.x - width / 2 - 13
+    return [{ x: source.x, y }, { x: source.x, y: y + 23 }, { x: lane, y: y + 23 }, { x: lane, y: target.y }, { x: target.x - width / 2, y: target.y }]
+  }
+  const down = source.y < target.y
+  const from = { x: source.x, y: source.y + (down ? 1 : -1) * source.height / 2 }
+  const to = { x: target.x, y: target.y + (down ? -1 : 1) * target.height / 2 }
+  const elbow = from.y + (down ? 9 : -9)
+  return [from, { x: from.x, y: elbow }, { x: to.x, y: elbow }, to]
+}
 function FlowNode({ data }: NodeProps<StudyNode>) {
   return <div className="flow-node" data-tone={data.tone}><Handle type="target" position={Position.Top}/><span>{data.label}</span><Handle type="source" position={Position.Bottom}/></div>
 }
@@ -59,19 +89,27 @@ export default function StudyGraph({ data, graph, question, activeIds, hideWalkL
     const ordered = graph.nodes.filter(node => !hidden.has(node.id))
     const visible = new Set(ordered.map(node => node.id))
     const active = visibleEdges.filter(edge => visible.has(edge.source) && visible.has(edge.target) && !folded.includes(edge.source))
-    const layout = new dagre.graphlib.Graph({ multigraph: true }).setGraph({ rankdir: 'TB', ranksep: map ? 54 : 67, nodesep: 32, marginx: 25, marginy: 25, ranker: 'tight-tree' }).setDefaultEdgeLabel(() => ({}))
-    for (const item of ordered) layout.setNode(item.id, { width, height: measured(item.label) })
-    for (const link of active) layout.setEdge(link.source, link.target, {}, link.id)
-    dagre.layout(layout)
+    const boxes = map ? mapBoxes(ordered, root) : new Map<string, Box>()
+    const layout = new dagre.graphlib.Graph({ multigraph: true }).setGraph({ rankdir: 'TB', ranksep: 42, nodesep: 30, marginx: 22, marginy: 22, ranker: 'tight-tree' }).setDefaultEdgeLabel(() => ({}))
+    if (!map) {
+      for (const item of ordered) layout.setNode(item.id, { width, height: measured(item.label) })
+      for (const link of active) layout.setEdge(link.source, link.target, {}, link.id)
+      dagre.layout(layout)
+      for (const item of ordered) boxes.set(item.id, layout.node(item.id))
+    }
     const nodes: StudyNode[] = ordered.map(item => {
-      const { x, y, height } = layout.node(item.id)
+      const { x, y, height } = boxes.get(item.id)!
       const first = !edges.some(edge => edge.target === item.id)
       const last = !edges.some(edge => edge.source === item.id)
       const tone = item.kind ? readableTone(item.kind) : first ? 'cause' : last ? 'outcome' : 'process'
       return { id: item.id, position: { x: x - width / 2, y: y - height / 2 }, type: 'study', data: { label: item.label, tone }, width, height, style: { width, height }, ariaLabel: item.label, draggable: false }
     })
     const renderedEdges: StudyEdge[] = active.map(link => ({
-      id: link.id, source: link.source, target: link.target, type: 'routed', data: { points: layout.edge({ v: link.source, w: link.target, name: link.id }).points ?? [] },
+      id: link.id, source: link.source, target: link.target, type: 'routed',
+      data: { points: map
+        ? mapPoints(boxes.get(link.source)!, boxes.get(link.target)!, link.source === root)
+        : layout.edge({ v: link.source, w: link.target, name: link.id }).points ?? [] },
+      className: map && link.source !== root ? 'map-crosslink' : undefined,
       markerEnd: map ? undefined : { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--graph-edge)' },
       ariaLabel: `${nodeById.get(link.source)?.label} — ${link.label} — ${nodeById.get(link.target)?.label}`,
       interactionWidth: 18,
@@ -79,7 +117,7 @@ export default function StudyGraph({ data, graph, question, activeIds, hideWalkL
     return { nodes, edges: renderedEdges }
   }, [map, graph, edges, folded, hideLinks, nodeById])
   const paintedNodes = layoutNodes.map(item => ({ ...item, selected: node?.id === item.id, className: neighborhood.has(item.id) ? 'flow-active' : pathOnly && neighborhood.size ? 'flow-dim' : '' }))
-  const paintedEdges = layoutEdges.map(item => ({ ...item, selected: item.id === edge?.id, className: neighborhood.has(item.source) && neighborhood.has(item.target) ? 'flow-active' : pathOnly && neighborhood.size ? 'flow-dim' : '' }))
+  const paintedEdges = layoutEdges.map(item => ({ ...item, selected: item.id === edge?.id, className: [item.className, neighborhood.has(item.source) && neighborhood.has(item.target) ? 'flow-active' : pathOnly && neighborhood.size ? 'flow-dim' : ''].filter(Boolean).join(' ') }))
   const pickNode = (id: string) => {
     setPicked({ type: 'node', id })
     const selected = layoutNodes.find(node => node.id === id)
@@ -87,7 +125,7 @@ export default function StudyGraph({ data, graph, question, activeIds, hideWalkL
   }
   const connect = (link: typeof edges[number]) => <button key={link.id} className="connection-link" onClick={() => setPicked({ type: 'edge', id: link.id })}>{node?.id === link.target ? <ArrowDownRight size={15}/> : <ArrowUpRight size={15}/>}<span>{nodeById.get(node?.id === link.target ? link.source : link.target)?.label}<small>{link.label}</small></span></button>
   const related = node?.question_ids ?? (map && node && data.questionById.has(node.id) ? [node.id] : question ? [question.id, ...question.related_question_ids] : [])
-  const title = map ? 'Карта связей' : 'Схема патогенеза'
+  const title = question?.expanded_graph === graph ? question.expanded_graph.title : map ? 'Карта связей' : 'Схема патогенеза'
   const canFold = node && outgoing.length > 0 && (!map || node.kind !== 'topic')
   const modeKey = `${hideLinks}-${folded.join(',')}`
   const canvas = <div className="graph-canvas" ref={graphRef}>
@@ -109,6 +147,7 @@ export default function StudyGraph({ data, graph, question, activeIds, hideWalkL
     </ReactFlow>
   </div>
   const toolbar = <div className="graph-toolbar">
+    <select className="node-picker" aria-label="Выбрать узел" value={node?.id ?? ''} onChange={event => pickNode(event.target.value)}><option value="" disabled>Перейти к узлу…</option>{layoutNodes.map(item => <option key={item.id} value={item.id}>{data.questionById.get(item.id) ? `№${data.questionById.get(item.id)!.number}. ` : ''}{item.data.label}</option>)}</select>
     {map && <button className="btn compact" aria-pressed={!hideLinks} onClick={() => setHideLinks(!hideLinks)}><GitBranch size={16}/>{hideLinks ? 'Показать перекрёстные связи' : 'Скрыть перекрёстные связи'}</button>}
     {picked && <button className="btn compact" aria-pressed={pathOnly} onClick={() => setPathOnly(!pathOnly)}>{pathOnly ? 'Снять выделение пути' : 'Выделить путь'}</button>}
     {(picked || folded.length > 0) && <button className="btn compact" onClick={() => { setPicked(undefined); setPathOnly(false); setFolded([]) }}><RotateCcw size={15}/> Сбросить выделение</button>}
@@ -138,9 +177,10 @@ export default function StudyGraph({ data, graph, question, activeIds, hideWalkL
       </> : <>
         <span className="metric-icon"><GitBranch size={20}/></span><h3>{map ? 'Выберите вопрос на карте' : 'Выберите узел или стрелку'}</h3>
         <p>{map ? 'На карте показана принадлежность вопросов к теме. Перекрёстные связи объединяют близкие вопросы.' : graph.kind === 'explanatory_chain' ? 'Стрелки показывают один учебный ход объяснения механизма.' : 'Схема сохраняет разветвления, параллельные звенья и обратные связи из базы.'}</p>
-        {question && !hideWalkLink && <Link className="text-link" to={modulePath(data.meta.id, `mechanisms?q=${question.id}`)}>Изучить по шагам <ArrowUpRight size={16}/></Link>}
+        {question && !hideWalkLink && <Link className="text-link" to={modulePath(data.meta.id, `mechanisms?q=${question.id}${question.expanded_graph === graph ? '&detail=expanded' : ''}`)}>Изучить по шагам <ArrowUpRight size={16}/></Link>}
       </>}
     </aside></div>
+    {question?.expanded_graph === graph && <p className="graph-origin">{question.expanded_graph.origin}</p>}
     <details className="graph-text"><summary><List size={17}/> Текстовая версия схемы</summary>
       {question?.pathogenesis_summary && <p>{question.pathogenesis_summary}</p>}
       <ul>{edges.map(edge => <li key={edge.id}><button className="inline-link" onClick={() => pickNode(edge.source)}>{nodeById.get(edge.source)?.label}</button> <span>{map ? '—' : '→'} {edge.label} {map ? '—' : '→'}</span> <button className="inline-link" onClick={() => pickNode(edge.target)}>{nodeById.get(edge.target)?.label}</button>{edge.explanation && <p>{edge.explanation}</p>}</li>)}</ul>

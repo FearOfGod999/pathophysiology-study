@@ -43,11 +43,9 @@ export function graphStages(graph: GraphData) {
   return stages
 }
 
-function Walk({ data, question }: { data: StudyModule; question: Question }) {
+function Walk({ data, question, graph }: { data: StudyModule; question: Question; graph: NonNullable<Question['graph']> }) {
   const [step, setStep] = useState(0)
   const [expanded, setExpanded] = useState(false)
-  const graph = question.graph
-  if (!graph) return <Empty>Для этого вопроса нет интерактивной схемы.</Empty>
   const stages = graphStages(graph)
   if (!stages.length) return <Empty>В схеме отсутствуют звенья.</Empty>
   const active = stages[step].flat()
@@ -87,16 +85,19 @@ export default function Maps({ data, mode }: { data: StudyModule; mode: 'maps' |
   const question = questions.find(question => question.id === requestedQuestion?.id) ?? questions[0]
   const map = data.topic_maps.find(map => map.topic_id === topic?.id || map.id === 'MAP-' + topic?.id)
   const isMap = mode === 'maps' && method === 'topic'
+  const expanded = params.get('detail') === 'expanded' && question?.expanded_graph
+  const graph = expanded || question?.graph
   return <>
     <PageTitle title={mode === 'maps' ? 'Майндкарты' : 'Пошаговый патогенез'} description={mode === 'maps' ? 'Связи между кафедральными вопросами и схемы отдельных механизмов' : 'Разбирайте событие, его причины и последствия в своём темпе'}/>
     {mode === 'maps' && <div className="tabs"><button className={isMap ? 'active' : ''} aria-pressed={isMap} disabled={!graphTopics.length} onClick={() => { setMethod('topic'); setParams({}) }}>Карта темы</button><button className={!isMap ? 'active' : ''} aria-pressed={!isMap} onClick={() => setMethod('question')}>Схема механизма</button></div>}
     <div className="panel toolbar map-toolbar"><label className="field"><span>Тема</span><select value={topic?.id ?? ''} onChange={event => setParams({ topic: event.target.value })}>{topics.map(topic => <option value={topic.id} key={topic.id}>{topicInfo(data, topic).title}</option>)}</select></label>
       {!isMap && <label className="field stretch"><span>Механизм</span><select value={question?.id ?? ''} onChange={event => setParams({ topic: topic.id, q: event.target.value })}>{questions.map(item => <option key={item.id} value={item.id}>№{item.number}. {item.title}</option>)}</select></label>}
-      {mode === 'maps' && question && !isMap && <Link className="btn" to={modulePath(data.meta.id, `mechanisms?q=${question.id}`)}><GitBranch size={17}/> По шагам</Link>}
+      {mode === 'maps' && question && !isMap && <Link className="btn" to={modulePath(data.meta.id, `mechanisms?q=${question.id}${expanded ? '&detail=expanded' : ''}`)}><GitBranch size={17}/> По шагам</Link>}
     </div>
-    {mode === 'mechanisms' && question ? <Walk key={question.id} data={data} question={question}/>
+    {!isMap && question?.expanded_graph && <div className="tabs" aria-label="Вариант схемы"><button aria-pressed={!expanded} className={!expanded ? 'active' : ''} onClick={() => setParams({ q: question.id })}>Учебная цепочка</button><button aria-pressed={Boolean(expanded)} className={expanded ? 'active' : ''} onClick={() => setParams({ q: question.id, detail: 'expanded' })}>Порочные круги</button></div>}
+    {mode === 'mechanisms' && question && graph ? <Walk key={question.id + Boolean(expanded)} data={data} question={question} graph={graph}/>
       : isMap && map ? <Suspense fallback={pending}><Graph key={map.id} data={data} graph={map}/></Suspense>
-      : !isMap && question?.graph ? <Suspense fallback={pending}><Graph key={question.id} data={data} graph={question.graph} question={question}/></Suspense>
+      : !isMap && question && graph ? <Suspense fallback={pending}><Graph key={question.id + Boolean(expanded)} data={data} graph={graph} question={question}/></Suspense>
       : <Empty>Для выбранной темы пока нет схем.</Empty>}
   </>
 }
